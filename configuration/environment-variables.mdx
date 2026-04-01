@@ -1,0 +1,93 @@
+---
+title: "Environment variables"
+description: "All environment variables required to run SureLM, grouped by service."
+---
+
+## Overview
+
+SureLM reads its configuration from environment variables at runtime. Create a `.env.local` file in the root of your project and populate it with the values below before starting the development server or deploying.
+
+<Warning>
+  Never commit `.env.local` or any file containing secrets to version control. Add `.env.local` to your `.gitignore` before your first commit.
+</Warning>
+
+## Sample `.env.local`
+
+```env .env.local
+# ── Database ─────────────────────────────────────────────────────────────────
+DATABASE_URL=postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# ── Authentication (Clerk) ────────────────────────────────────────────────────
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+CLERK_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+CLERK_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# ── AWS Bedrock ───────────────────────────────────────────────────────────────
+AWS_REGION=us-east-1
+AWS_BEARER_TOKEN_BEDROCK=your-bedrock-bearer-token
+BEDROCK_MODEL_ID=your-bedrock-model-id
+
+# ── Groq ─────────────────────────────────────────────────────────────────────
+GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# ── Pinecone ──────────────────────────────────────────────────────────────────
+PINECONE_API_KEY=pcsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+PINECONE_INDEX=your-index-name
+```
+
+## Variables by service
+
+### Database
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string for your Neon serverless database. Prisma uses this for all data access. |
+
+<Tip>
+  Neon provides a connection string in the format `postgresql://user:password@host/dbname?sslmode=require`. Copy it directly from your Neon project dashboard.
+</Tip>
+
+### Authentication
+
+SureLM uses [Clerk](https://clerk.com) for agent authentication. You need three values from your Clerk application dashboard.
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Public key used by the Clerk frontend SDK. Safe to expose to the browser. |
+| `CLERK_SECRET_KEY` | Secret key used by the Clerk backend SDK to verify sessions server-side. |
+| `CLERK_WEBHOOK_SECRET` | Signing secret for Clerk webhook events (e.g., user creation). Used to sync new users to the database. |
+
+<Warning>
+  `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` are sensitive secrets. Keep them out of client-side code and version control.
+</Warning>
+
+### AWS Bedrock
+
+AWS Bedrock is the primary LLM provider. SureLM uses the Bedrock Converse Streaming API to power the AI chat assistant.
+
+| Variable | Description |
+|---|---|
+| `AWS_REGION` | AWS region where your Bedrock model access is enabled (e.g., `us-east-1`). |
+| `AWS_BEARER_TOKEN_BEDROCK` | Bearer token used to authenticate requests to the Bedrock Runtime API. |
+| `BEDROCK_MODEL_ID` | The model ID to invoke. Copy the exact value from the Bedrock console (e.g., `anthropic.claude-3-5-sonnet-20241022-v2:0`). Must be enabled in your AWS account. |
+
+### Groq
+
+Groq serves two roles: it is the fallback LLM when Bedrock is unavailable, and it handles KYC document OCR using the `meta-llama/llama-4-scout-17b-16e-instruct` model's vision capabilities.
+
+| Variable | Description |
+|---|---|
+| `GROQ_API_KEY` | API key from your [Groq Console](https://console.groq.com). Used for both chat fallback and document validation. |
+
+### Pinecone
+
+Pinecone stores vector embeddings of insurance policy documents. SureLM queries it at runtime to retrieve relevant policy context before sending a prompt to the LLM.
+
+| Variable | Description |
+|---|---|
+| `PINECONE_API_KEY` | API key from your [Pinecone console](https://app.pinecone.io). |
+| `PINECONE_INDEX` | Name of the Pinecone index that holds your policy document embeddings. |
+
+<Note>
+  Policy documents must be indexed in Pinecone before the AI chat can make accurate recommendations. See [AI providers](/configuration/ai-providers) for details on how to set up and populate the index.
+</Note>

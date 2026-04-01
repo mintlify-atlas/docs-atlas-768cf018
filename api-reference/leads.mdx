@@ -1,0 +1,176 @@
+---
+title: "Leads"
+description: "Create, list, and delete policy leads for the authenticated agent."
+---
+
+## Overview
+
+Leads represent households that a field agent is working with. Each lead belongs to the agent who created it and can progress through a status lifecycle from initial contact to a policy being issued.
+
+<Note>
+  All endpoints require a valid Clerk session cookie.
+</Note>
+
+### Lead status values
+
+| Value | Meaning |
+|-------|---------|
+| `NEW` | Freshly created, not yet contacted |
+| `CONTACTED` | Agent has spoken with the household |
+| `POLICY_ISSUED` | A policy issuance has been recorded |
+| `REJECTED` | Household declined or was found ineligible |
+
+---
+
+## GET /api/leads
+
+Returns all leads owned by the authenticated agent, ordered newest first.
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="PolicyLead[]">
+  Array of lead objects. Returns an empty array if the user has no leads.
+
+  <Expandable title="PolicyLead properties">
+    <ResponseField name="id" type="string">
+      Unique lead identifier (cuid).
+    </ResponseField>
+    <ResponseField name="agentId" type="string">
+      ID of the owning agent in the database.
+    </ResponseField>
+    <ResponseField name="householdName" type="string">
+      Name of the household or primary contact.
+    </ResponseField>
+    <ResponseField name="phone" type="string | null">
+      Contact phone number.
+    </ResponseField>
+    <ResponseField name="income" type="number | null">
+      Monthly household income in INR.
+    </ResponseField>
+    <ResponseField name="familySize" type="number | null">
+      Number of people in the household.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      One of `NEW`, `CONTACTED`, `POLICY_ISSUED`, `REJECTED`.
+    </ResponseField>
+    <ResponseField name="notes" type="string | null">
+      Free-text notes about the lead.
+    </ResponseField>
+    <ResponseField name="dateOfBirth" type="string | null">
+      ISO 8601 date string for birthday reminders.
+    </ResponseField>
+    <ResponseField name="followUpAt" type="string | null">
+      ISO 8601 datetime for scheduled follow-up.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 datetime when the lead was created.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 datetime of the last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash
+curl https://your-app.vercel.app/api/leads \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+---
+
+## POST /api/leads
+
+Creates a new lead for the authenticated agent. If the agent does not yet exist in the database, they are created automatically using their Clerk profile.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="householdName" type="string" required>
+  Name of the household or primary contact. Must be non-empty.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Optional free-text notes about the household.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the lead was created.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The newly created `PolicyLead` object (same shape as in the GET response).
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-app.vercel.app/api/leads \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{
+    "householdName": "Ramesh Patel",
+    "notes": "Interested in crop insurance. Has 2 acres."
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "clx1abc123",
+    "agentId": "clx0xyz456",
+    "householdName": "Ramesh Patel",
+    "phone": null,
+    "income": null,
+    "familySize": null,
+    "status": "NEW",
+    "notes": "Interested in crop insurance. Has 2 acres.",
+    "dateOfBirth": null,
+    "followUpAt": null,
+    "createdAt": "2025-06-01T09:30:00.000Z",
+    "updatedAt": "2025-06-01T09:30:00.000Z"
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## DELETE /api/leads/[id]
+
+Deletes a lead by ID. The agent must own the lead; attempting to delete another agent's lead returns `404`.
+
+### Path parameters
+
+<ParamField path="id" type="string" required>
+  The lead ID to delete.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the lead was deleted.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X DELETE https://your-app.vercel.app/api/leads/clx1abc123 \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+<Warning>
+  Deleting a lead cascades to all related messages, issuances, reminders, and birthday reminders.
+</Warning>

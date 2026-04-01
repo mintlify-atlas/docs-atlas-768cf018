@@ -1,0 +1,81 @@
+---
+title: "Deployment overview"
+description: "Architecture overview and deployment requirements for SureLM – AI for Bharat."
+---
+
+## Overview
+
+SureLM is a Next.js 16 full-stack application. It runs as a single deployable unit — API routes, server components, and the React frontend are all part of the same Next.js app. Vercel is the recommended deployment platform because it natively supports Next.js with zero additional configuration for routing, streaming, and serverless functions.
+
+## Architecture
+
+SureLM connects to five external services at runtime. Each service must be provisioned and configured before your first deployment.
+
+<CardGroup cols={2}>
+  <Card title="Neon PostgreSQL" icon="database">
+    Primary relational database. Stores leads, policy issuances, reminders, and chat messages. Accessed via Prisma ORM with the `@prisma/adapter-neon` serverless driver.
+  </Card>
+  <Card title="Clerk" icon="lock">
+    Authentication provider. Manages agent sign-up, sign-in, and session tokens. Protects all `/dashboard` routes via Next.js middleware.
+  </Card>
+  <Card title="Pinecone" icon="box">
+    Vector database for policy document retrieval. Powers the RAG engine behind AI policy recommendations. The index must be pre-populated before the AI chat feature works.
+  </Card>
+  <Card title="AWS Bedrock" icon="cloud">
+    Primary AI provider. Runs Claude models for the conversational chat interface and policy recommendations. Requires an AWS account with Bedrock access enabled in your target region.
+  </Card>
+  <Card title="Groq" icon="bolt">
+    Fallback AI provider. Used when Bedrock is unavailable or for lower-latency responses with LLaMA models.
+  </Card>
+</CardGroup>
+
+## Build and start commands
+
+SureLM requires a custom build command to generate the Prisma client before Next.js compiles the app. Using only `next build` will cause a build failure.
+
+| Command | Value |
+|---------|-------|
+| Build | `prisma generate && next build` |
+| Start | `next start` |
+
+## Runtime requirements
+
+- **Node.js** — The version specified in your deployment platform should match the version used during development. Next.js 16 requires Node.js 18.18 or later.
+- **Environment variables** — All required variables must be set in your deployment platform before the first build. See [Environment variables](/configuration/environment-variables) for the full list.
+
+## Services to provision
+
+Before deploying, set up each of the following:
+
+<Steps>
+  <Step title="Neon database">
+    Create a project at [neon.tech](https://neon.tech). Copy the connection string — you need it for `DATABASE_URL`.
+  </Step>
+  <Step title="Clerk project">
+    Create an application at [clerk.com](https://clerk.com). Copy your **Publishable Key** and **Secret Key**. After deployment, you'll also create a webhook pointing to your live URL.
+  </Step>
+  <Step title="Pinecone index">
+    Create a project and index at [pinecone.io](https://pinecone.io). Note your **API key** and **index name**. The index must use the correct embedding dimensions for the model you're using.
+
+    <Note>
+      The Pinecone index must be pre-populated with policy documents for AI recommendations to work. The AI chat feature returns no results if the index is empty. Run your ingestion script to upload policy embeddings before directing agents to the platform.
+    </Note>
+  </Step>
+  <Step title="AWS Bedrock access">
+    In your AWS console, navigate to **Amazon Bedrock** and request model access for your chosen Claude model in your target region. Generate a bearer token (`AWS_BEARER_TOKEN_BEDROCK`) and note the region and model ID.
+  </Step>
+  <Step title="Groq API key">
+    Create an account at [groq.com](https://groq.com) and generate an API key from your dashboard.
+  </Step>
+</Steps>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Deploy to Vercel" icon="triangle" href="/deployment/vercel">
+    Step-by-step guide to deploying SureLM on Vercel.
+  </Card>
+  <Card title="Environment variables" icon="key" href="/configuration/environment-variables">
+    Full list of required and optional environment variables.
+  </Card>
+</CardGroup>

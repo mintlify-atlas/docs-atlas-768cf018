@@ -1,0 +1,152 @@
+---
+title: "AI providers"
+description: "Configure AWS Bedrock, Groq, and Pinecone to power SureLM's chat, OCR, and policy retrieval features."
+---
+
+## Overview
+
+SureLM relies on three AI providers:
+
+<CardGroup cols={3}>
+  <Card title="AWS Bedrock" icon="aws">
+    Primary LLM. Powers the streaming chat assistant using Claude via the Converse Streaming API.
+  </Card>
+  <Card title="Groq" icon="bolt">
+    Fallback LLM and OCR engine. Used when Bedrock is unavailable and for KYC document validation.
+  </Card>
+  <Card title="Pinecone" icon="database">
+    Vector database. Stores policy document embeddings and retrieves relevant context for every chat query.
+  </Card>
+</CardGroup>
+
+## How the AI pipeline works
+
+Every chat request follows this sequence:
+
+1. The agent's message is used to query Pinecone for relevant policy document chunks (RAG retrieval).
+2. The retrieved context is prepended to the prompt.
+3. AWS Bedrock (Claude) streams the response back to the UI.
+4. If Bedrock fails for any reason, Groq (`meta-llama/llama-4-scout-17b-16e-instruct`) takes over as a streaming fallback.
+5. If both providers fail, the user sees a graceful error message.
+
+<Note>
+  Groq also handles conversation summarization independently of the fallback path. When a conversation grows long, older messages are summarized via Groq before being sent to Bedrock, keeping prompt sizes manageable.
+</Note>
+
+## AWS Bedrock
+
+Bedrock is the primary LLM provider. SureLM uses the `ConverseStream` API, which supports streaming responses and a structured system prompt.
+
+### Prerequisites
+
+- An AWS account with Bedrock model access enabled for your chosen model.
+- A bearer token with permission to call the Bedrock Runtime API.
+
+### Setup
+
+<Steps>
+  <Step title="Enable model access in AWS">
+    Go to the [AWS Bedrock console](https://console.aws.amazon.com/bedrock) → **Model access** → request access for the model you want to use (e.g., `Claude 3.5 Sonnet`). Access is granted per-region.
+  </Step>
+
+  <Step title="Generate a bearer token">
+    Create an IAM user or role with the `bedrock:InvokeModelWithResponseStream` permission. Generate a bearer token (or use short-lived credentials via AWS STS) for that identity.
+  </Step>
+
+  <Step title="Add variables to .env.local">
+    ```env .env.local
+    AWS_REGION=us-east-1
+    AWS_BEARER_TOKEN_BEDROCK=your-bearer-token
+    BEDROCK_MODEL_ID=your-model-id
+    ```
+
+    Set `AWS_REGION` to the region where you enabled model access. Copy the `BEDROCK_MODEL_ID` exactly from the model details page in the Bedrock console (e.g., `anthropic.claude-3-5-sonnet-20241022-v2:0`).
+  </Step>
+</Steps>
+
+<Warning>
+  `AWS_BEARER_TOKEN_BEDROCK` is a secret credential. Never commit it or expose it in client-side code.
+</Warning>
+
+## Groq
+
+Groq serves two purposes in SureLM:
+
+- **Chat fallback** — If Bedrock is unavailable, Groq streams the response using the same system prompt and conversation history.
+- **KYC document OCR** — The `/api/ocr` endpoint uses Groq's vision capability to validate Aadhaar and PAN card images. It sends the image as a base64-encoded data URL and returns a structured validation result.
+
+Both use the `meta-llama/llama-4-scout-17b-16e-instruct` model.
+
+### Setup
+
+<Steps>
+  <Step title="Create a Groq account">
+    Go to [console.groq.com](https://console.groq.com) and sign up or log in.
+  </Step>
+
+  <Step title="Generate an API key">
+    In the Groq console, go to **API Keys** and create a new key. Copy it immediately — it is only shown once.
+  </Step>
+
+  <Step title="Add the variable to .env.local">
+    ```env .env.local
+    GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    ```
+  </Step>
+</Steps>
+
+## Pinecone
+
+Pinecone stores vector embeddings of your insurance policy documents. At query time, SureLM retrieves the top 8 most relevant chunks and prepends them to the LLM prompt. This is what allows the AI to cite specific policy names, premiums, and coverage amounts rather than hallucinating.
+
+<Warning>
+  If Pinecone is empty or misconfigured, the AI will still respond but it will not have access to your policy documents. Recommendations will be generic and unreliable.
+</Warning>
+
+### Setup
+
+<Steps>
+  <Step title="Create a Pinecone account and index">
+    Go to [app.pinecone.io](https://app.pinecone.io) and create an account. Then create a new index.
+
+    When creating the index, use the **integrated embedding** option so that Pinecone handles embedding generation. SureLM's retrieval code calls `searchRecords` with a text query and expects the index to embed it automatically.
+  </Step>
+
+  <Step title="Get your API key">
+    In the Pinecone console, go to **API Keys** and copy your key.
+  </Step>
+
+  <Step title="Add variables to .env.local">
+    ```env .env.local
+    PINECONE_API_KEY=pcsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    PINECONE_INDEX=your-index-name
+    ```
+
+    `PINECONE_INDEX` must exactly match the index name you created in the Pinecone console.
+  </Step>
+
+  <Step title="Index your policy documents">
+    Upload your insurance policy documents to the Pinecone index. Each record should have:
+
+    - A `text` field with the policy document chunk.
+    - A `source` field with a descriptive label (e.g., the policy name or document filename).
+
+    SureLM logs the source of every retrieved chunk to the server console, which is useful for verifying that the right documents are being retrieved.
+
+    <Tip>
+      Chunk policy documents at the section level (e.g., eligibility, coverage, exclusions) for more precise retrieval. Overly long chunks dilute relevance.
+    </Tip>
+  </Step>
+</Steps>
+
+## Failover behavior
+
+The following table summarizes what happens when each provider is unavailable:
+
+| Scenario | Behavior |
+|---|---|
+| Bedrock succeeds | Response streamed from Claude. |
+| Bedrock fails, Groq succeeds | Accumulated Bedrock tokens are discarded; Groq streams the full response. |
+| Both Bedrock and Groq fail | User sees: *"Sorry, the AI is temporarily unavailable."* |
+| Pinecone unavailable | Chat continues without policy context. Recommendations will lack specific policy details. |
+| Groq unavailable (OCR) | OCR endpoint returns a 500 error. KYC validation is unavailable until Groq recovers. |

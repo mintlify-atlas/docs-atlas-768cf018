@@ -1,0 +1,144 @@
+---
+title: "OCR / KYC"
+description: "Validate Aadhaar or PAN card images using AI-powered document verification."
+---
+
+## Overview
+
+`POST /api/ocr`
+
+Accepts a base64-encoded image of an Indian identity document and verifies it against the expected document type and customer name. The route uses Groq's vision model (`meta-llama/llama-4-scout-17b-16e-instruct`) to extract text from the image and apply fuzzy name matching to account for Hindi/regional transliteration differences.
+
+<Note>
+  This endpoint requires a valid Clerk session cookie.
+</Note>
+
+### Validation logic
+
+A document is considered **valid** (`valid: true`) when all four conditions are met:
+
+1. The image is readable (`isReadable: true`)
+2. The detected document type matches `expectedDocType`
+3. The extracted name is a reasonable match for `householdName` (fuzzy match — minor spelling variations and first-name-only matches are accepted)
+4. The model's confidence is not `"low"`
+
+---
+
+## Request
+
+`Content-Type: application/json`
+
+<ParamField body="imageBase64" type="string" required>
+  The document image encoded as a base64 string. Do not include the `data:` URI prefix — pass the raw base64 data only.
+</ParamField>
+
+<ParamField body="mediaType" type="string" required>
+  MIME type of the image, e.g. `"image/jpeg"` or `"image/png"`. Used to construct the data URI sent to the vision model.
+</ParamField>
+
+<ParamField body="expectedDocType" type="string" required>
+  The document type you expect the image to contain. One of:
+  - `"Aadhaar Card"`
+  - `"PAN Card"`
+</ParamField>
+
+<ParamField body="householdName" type="string" required>
+  The customer name as it appears on the policy lead record. The extracted name from the document is compared against this value.
+</ParamField>
+
+---
+
+## Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the AI call completed, even if the document failed validation. `false` only on server/model errors.
+</ResponseField>
+
+<ResponseField name="valid" type="boolean">
+  `true` when the document passed all four validation checks. `false` if any check failed or the image could not be parsed.
+</ResponseField>
+
+<ResponseField name="detectedDocType" type="string">
+  The document type identified by the model, e.g. `"Aadhaar Card"`, `"PAN Card"`, `"Driving License"`. Present when the image was readable.
+</ResponseField>
+
+<ResponseField name="extractedName" type="string">
+  The name printed on the document exactly as seen by the model. Present when the image was readable.
+</ResponseField>
+
+<ResponseField name="reason" type="string">
+  A human-readable explanation of the result. Examples:
+  - `"✓ Aadhaar Card verified for Ramesh Patel"` — validation passed
+  - `"Document is unreadable. Please upload a clearer photo."` — low quality image
+  - `"Wrong document — got Driving License, expected Aadhaar Card."` — wrong doc type
+  - `"Name \"R. Patel\" doesn't match customer \"Ramesh Patel\"."` — name mismatch
+  - `"Image quality too low. Please retake the photo."` — low confidence
+</ResponseField>
+
+---
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-app.vercel.app/api/ocr \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{
+    "imageBase64": "/9j/4AAQSkZJRgABAQAA...",
+    "mediaType": "image/jpeg",
+    "expectedDocType": "Aadhaar Card",
+    "householdName": "Ramesh Patel"
+  }'
+```
+
+```javascript JavaScript
+async function verifyDocument(file, householdName) {
+  const arrayBuffer = await file.arrayBuffer();
+  const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+
+  const res = await fetch("/api/ocr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      imageBase64: base64,
+      mediaType: file.type,
+      expectedDocType: "Aadhaar Card",
+      householdName,
+    }),
+  });
+
+  return res.json();
+}
+```
+
+</CodeGroup>
+
+### Success response
+
+```json
+{
+  "success": true,
+  "valid": true,
+  "detectedDocType": "Aadhaar Card",
+  "extractedName": "Ramesh Patel",
+  "reason": "✓ Aadhaar Card verified for Ramesh Patel"
+}
+```
+
+### Failed validation response
+
+```json
+{
+  "success": true,
+  "valid": false,
+  "detectedDocType": "PAN Card",
+  "extractedName": "Ramesh Patel",
+  "reason": "Wrong document — got PAN Card, expected Aadhaar Card."
+}
+```
+
+<Warning>
+  Images must be clear, well-lit photographs of the physical document. Blurry or low-resolution images will return `valid: false` with an `"unreadable"` reason.
+</Warning>

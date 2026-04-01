@@ -1,0 +1,101 @@
+{
+  "projectType": "saas",
+  "projectName": "SureLM – AI for Bharat",
+  "projectDescription": "An AI-powered rural insurance CRM platform that helps grassroots field agents recommend, track, and manage insurance policies for low-income households across India.",
+  "theme": "almond",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#080808",
+  "darkColor": "#c1c1c1",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/ai-chat",
+              "features/crm",
+              "features/policy-recommendations",
+              "features/document-ocr",
+              "features/reminders"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/database",
+              "configuration/ai-providers"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/overview",
+              "deployment/vercel"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Overview",
+            "pages": [
+              "api-reference/overview"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/chat",
+              "api-reference/leads",
+              "api-reference/crm",
+              "api-reference/issuances",
+              "api-reference/reminders",
+              "api-reference/ocr",
+              "api-reference/messages"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "AI-powered insurance policy recommendations using RAG (Retrieval-Augmented Generation) with Pinecone vector search",
+    "Conversational AI chat interface backed by AWS Bedrock (Claude) with Groq/LLaMA fallback",
+    "Lead and household CRM with status tracking (New, Contacted, Policy Issued, Rejected)",
+    "Automated birthday and premium renewal reminders for field agents",
+    "AI-powered KYC document OCR for Aadhaar and PAN card validation using Groq vision",
+    "Policy issuance tracking with premium due date monitoring and urgent alerts",
+    "Clerk-based authentication with role-based access (Agent, Admin)",
+    "PostgreSQL database via Neon serverless with Prisma ORM"
+  ],
+  "publicApiSurface": [
+    "POST /api/chat — AI insurance recommendation and conversational chat (SSE streaming)",
+    "GET /api/leads — List leads for authenticated agent",
+    "POST /api/leads — Create new household lead",
+    "PATCH /api/leads/[id] — Update lead details",
+    "GET /api/crm — Get CRM dashboard data (leads + stats)",
+    "PATCH /api/crm — Update lead from CRM view",
+    "GET /api/issuances — List policy issuances",
+    "POST /api/issuances — Create policy issuance record",
+    "GET /api/messages — Retrieve conversation messages for a lead",
+    "POST /api/messages — Save message to conversation history",
+    "GET /api/birthdays — Get birthday reminders",
+    "GET /api/reminders — List active reminders",
+    "PATCH /api/reminders — Mark reminder as done",
+    "POST /api/ocr — AI-powered KYC document validation",
+    "POST /api/webhooks — Clerk webhook handler for user sync"
+  ]
+}

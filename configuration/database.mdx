@@ -1,0 +1,148 @@
+---
+title: "Database"
+description: "Set up Neon serverless PostgreSQL and Prisma ORM for SureLM."
+---
+
+## Overview
+
+SureLM uses [Neon](https://neon.tech) as its serverless PostgreSQL provider and [Prisma](https://www.prisma.io) as the ORM. The `@prisma/adapter-neon` package connects Prisma to Neon's WebSocket driver, which is required for serverless environments like Vercel.
+
+The build step (`npm run build`) automatically runs `prisma generate` before `next build`, so the Prisma client is always up to date with your schema.
+
+## Setup
+
+<Steps>
+  <Step title="Create a Neon project">
+    Go to [neon.tech](https://neon.tech) and create a new project. Choose the AWS region closest to your deployment target.
+
+    After the project is created, open the **Connection Details** panel and copy the **Connection string**. It looks like this:
+
+    ```
+    postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+    ```
+  </Step>
+
+  <Step title="Add DATABASE_URL to your environment">
+    Paste the connection string into your `.env.local` file:
+
+    ```env .env.local
+    DATABASE_URL=postgresql://user:password@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+    ```
+
+    <Warning>
+      The connection string contains your database password. Never commit it to version control.
+    </Warning>
+  </Step>
+
+  <Step title="Generate the Prisma client">
+    Run the following command to generate the Prisma client from your schema:
+
+    ```bash
+    npx prisma generate
+    ```
+
+    This creates the typed client in `node_modules/@prisma/client`. You must re-run this command any time you change `prisma/schema.prisma`.
+  </Step>
+
+  <Step title="Push the schema to your database">
+    Apply the schema to your Neon database without creating a migration file:
+
+    ```bash
+    npx prisma db push
+    ```
+
+    This is the recommended approach for the initial setup and for development. For production deployments, consider using `prisma migrate deploy` after generating migrations with `prisma migrate dev`.
+  </Step>
+
+  <Step title="(Optional) Seed the database">
+    SureLM ships with a seed script that populates sample households, policy issuances, reminders, and chat messages for a demo agent. To run it:
+
+    ```bash
+    npx ts-node --compiler-options '{"module":"CommonJS"}' prisma/seed.ts
+    ```
+
+    <Note>
+      Before seeding, open `prisma/seed.ts` and replace the `clerkId` value with your own Clerk user ID. You can find your user ID in the Clerk dashboard under **Users**.
+    </Note>
+  </Step>
+</Steps>
+
+## Data models
+
+The schema defines the following models. The three below are central to SureLM's core workflows.
+
+### `PolicyLead`
+
+Represents a household that an agent is working with. Each lead belongs to one agent and can have multiple messages, issuances, and reminders attached.
+
+```prisma prisma/schema.prisma
+model PolicyLead {
+  id            String           @id @default(cuid())
+  agentId       String
+  agent         User             @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  householdName String
+  phone         String?
+  income        Int?
+  familySize    Int?
+  messages      Message[]
+  status        LeadStatus       @default(NEW)
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  dateOfBirth   DateTime?
+  followUpAt    DateTime?
+  reminders     Reminder[]
+  birthdayReminders BirthdayReminder[]
+  issuances     PolicyIssuance[]
+}
+```
+
+**Lead statuses:** `NEW` → `CONTACTED` → `POLICY_ISSUED` or `REJECTED`.
+
+### `PolicyIssuance`
+
+Tracks a policy that has been issued to a household, including premium amount and renewal date. Used by the reminders system to surface upcoming premium collections.
+
+```prisma prisma/schema.prisma
+model PolicyIssuance {
+  id             String          @id @default(cuid())
+  leadId         String
+  lead           PolicyLead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  policyName     String
+  policyProvider String?
+  premiumAmount  Int?
+  issuedAt       DateTime        @default(now())
+  expiresAt      DateTime?
+  status         IssuanceStatus  @default(ACTIVE)
+  nextPremiumDue DateTime?
+}
+```
+
+**Issuance statuses:** `ACTIVE`, `EXPIRED`, `CLAIMED`.
+
+### `Message`
+
+Stores the chat history for a lead. Each message is either from the agent (`AGENT` role) or the AI (`AI` role). The optional `policies` JSON column holds structured recommendation payloads returned by the AI.
+
+```prisma prisma/schema.prisma
+model Message {
+  id        String      @id @default(cuid())
+  leadId    String
+  lead      PolicyLead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  role      MessageRole
+  content   String
+  policies  Json?
+  createdAt DateTime    @default(now())
+}
+```
+
+## Other models
+
+<AccordionGroup>
+  <Accordion title="User and AgentProfile">
+    `User` stores the Clerk-synced identity for each agent. `AgentProfile` extends it with optional fields like location and preferred language.
+  </Accordion>
+  <Accordion title="Reminder and BirthdayReminder">
+    `Reminder` holds scheduled follow-up and birthday alerts for a lead. `BirthdayReminder` is a denormalized view refreshed daily to surface upcoming birthdays efficiently.
+  </Accordion>
+</AccordionGroup>

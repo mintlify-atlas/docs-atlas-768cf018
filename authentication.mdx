@@ -1,0 +1,66 @@
+---
+title: "Authentication"
+description: "How agents sign in to SureLM and what the platform protects."
+---
+
+## Overview
+
+SureLM uses [Clerk](https://clerk.com) for agent authentication. Clerk provides a hosted sign-in and sign-up experience — you do not need a separate account or credentials beyond your SureLM login.
+
+## Signing in
+
+Navigate to your SureLM instance. If you are not yet signed in, you are directed to the **sign-in page** automatically.
+
+<Steps>
+  <Step title="Enter your credentials">
+    On the sign-in page, enter the email address and password you registered with.
+
+    Clerk also supports sign-in via Google and other OAuth providers if your organisation has enabled them.
+  </Step>
+
+  <Step title="Complete verification (if required)">
+    Depending on your organisation's settings, Clerk may prompt for email verification or multi-factor authentication before granting access.
+  </Step>
+
+  <Step title="Access the dashboard">
+    After a successful sign-in, you are redirected to `/dashboard` — the main chat interface where your household leads are listed.
+  </Step>
+</Steps>
+
+## Creating an account
+
+If you do not yet have an account, click **Sign up** on the sign-in page and complete the registration form. After email verification, you are logged in and redirected to the dashboard.
+
+<Note>
+  New accounts are created with the **Agent** role by default. Contact your admin if you need elevated access.
+</Note>
+
+## Roles
+
+| Role | Access |
+|------|--------|
+| **Agent** | Full access to the dashboard, chat interface, CRM, and their own leads. Default role for all new accounts. |
+| **Admin** | All Agent permissions plus the ability to manage other agents and organisation-wide settings. |
+
+## Protected routes
+
+The entire `/dashboard` path — including all sub-routes — requires authentication. This covers the chat interface, CRM, reminders, and all other platform features.
+
+<Warning>
+  If you try to access `/dashboard` or any page under it without being signed in, SureLM redirects you to the sign-in page. Your original destination is not preserved — after signing in you will land on the dashboard home.
+</Warning>
+
+## Signing out
+
+Click your **avatar or name** in the sidebar to open the account menu, then select **Sign out**. You are immediately redirected to the sign-in page.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Set up your account and get your first AI policy recommendation.
+  </Card>
+  <Card title="AI chat interface" icon="message-circle" href="/features/ai-chat">
+    Start using the conversational AI assistant with your household leads.
+  </Card>
+</CardGroup>

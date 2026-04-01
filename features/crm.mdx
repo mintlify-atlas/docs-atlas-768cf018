@@ -1,0 +1,116 @@
+---
+title: "CRM dashboard"
+description: "Manage your household leads, track policy status, filter by reminders, and update lead details from one central dashboard."
+---
+
+## Overview
+
+The CRM dashboard is your main workspace in SureLM. It organizes your leads into four sections accessible from the left sidebar, and gives you a live snapshot of key metrics at a glance.
+
+## Dashboard sections
+
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="layout-dashboard" href="/features/crm">
+    Summary stats: total households, birthdays today, premiums due, and policies issued.
+  </Card>
+  <Card title="Birthdays" icon="gift" href="/features/reminders">
+    Customers with birthdays today or this week. Send a wish directly from this view.
+  </Card>
+  <Card title="Premium due" icon="triangle-alert" href="/features/reminders">
+    Leads with upcoming premium renewal dates, split into urgent (this week) and soon (this month).
+  </Card>
+  <Card title="All leads" icon="users" href="/features/crm">
+    Full list of your household leads with search, filter, and sort controls.
+  </Card>
+</CardGroup>
+
+## Dashboard stats
+
+The **Dashboard** section shows four summary cards at the top of the page:
+
+| Stat | What it shows |
+|---|---|
+| **Total households** | Total number of leads in your CRM |
+| **Birthdays today** | Leads whose birthday falls on today's date |
+| **Premiums due** | Leads with a premium renewal due this month |
+| **Policies issued** | Leads with at least one active policy issuance |
+
+## Lead status lifecycle
+
+Every lead moves through a defined status lifecycle as you progress the relationship.
+
+```
+NEW → CONTACTED → POLICY_ISSUED → REJECTED
+```
+
+| Status | Meaning |
+|---|---|
+| `NEW` | Lead just added; first contact not yet made |
+| `CONTACTED` | You have reached out to the household |
+| `POLICY_ISSUED` | At least one policy has been successfully issued |
+| `REJECTED` | The household declined or was found ineligible |
+
+Status is displayed as a color-coded pill on each lead card and in the lead detail modal.
+
+## Searching and filtering leads
+
+The **All Leads** section provides controls to narrow down your lead list.
+
+<Steps>
+  <Step title="Search by name">
+    Type in the search bar to filter leads by household name. The list updates in real time as you type.
+  </Step>
+  <Step title="Filter by status">
+    Use the status dropdown to show only leads with a specific status: **New**, **Contacted**, **Policy Issued**, or **Rejected**. Select **All** to clear the filter.
+  </Step>
+  <Step title="Filter by policy type">
+    Use the policy filter dropdown to show only leads who have been issued a specific policy. The list is populated from the policy names already in your CRM.
+  </Step>
+  <Step title="Sort the list">
+    Sort leads by **Date added** (newest first), **Name** (alphabetical), or **Status**.
+  </Step>
+</Steps>
+
+## Lead detail modal
+
+Click any lead card to open the detail modal. From here you can view and edit all information for that household.
+
+### Editable fields
+
+| Field | Description |
+|---|---|
+| **Phone** | Customer's mobile number |
+| **Monthly income (₹)** | Household monthly income in rupees |
+| **Family size** | Number of members in the household |
+| **Date of birth** | Used to generate birthday reminders |
+| **Follow-up date** | Scheduled date for your next contact |
+| **Notes** | Free-text notes about the household |
+| **Status** | Current lead status (see lifecycle above) |
+
+### Policy issuances
+
+The modal also shows all policies already issued to the household, including the policy name, provider, and premium amount.
+
+### Reminders
+
+Active follow-up reminders attached to the lead are visible in the modal. You can mark them as done directly from this view.
+
+<Steps>
+  <Step title="Open the lead">
+    Click any lead card in the All Leads list.
+  </Step>
+  <Step title="Edit fields">
+    Update any of the editable fields as needed.
+  </Step>
+  <Step title="Save changes">
+    Click **Save** to persist your edits. The list refreshes automatically.
+  </Step>
+</Steps>
+
+<Warning>
+  Changing a lead's status to **Rejected** does not delete the lead or its chat history. You can re-open and update the lead at any time.
+</Warning>
+
+## Badge counts
+
+The sidebar navigation shows live badge counts next to **Birthdays** and **Premium Due** so you can see at a glance how many actions are pending without opening each section.

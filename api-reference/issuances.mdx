@@ -1,0 +1,172 @@
+---
+title: "Issuances"
+description: "Record and retrieve policy issuances linked to a lead."
+---
+
+## Overview
+
+A `PolicyIssuance` represents a real insurance policy that has been issued to a household. Creating an issuance automatically moves the parent lead's status to `POLICY_ISSUED` and sets the first `nextPremiumDue` date to 30 days from issuance.
+
+<Note>
+  All endpoints require a valid Clerk session cookie.
+</Note>
+
+### Issuance status values
+
+| Value | Meaning |
+|-------|---------|
+| `ACTIVE` | Policy is current and in force |
+| `EXPIRED` | Policy term has ended |
+| `CLAIMED` | A claim has been made against this policy |
+
+---
+
+## GET /api/issuances
+
+Returns the policy name of each issuance linked to a lead.
+
+<Note>
+  The GET endpoint currently returns only `policyName` for each issuance, not the full record. Use `GET /api/crm` to retrieve full issuance details including premium amounts and due dates.
+</Note>
+
+### Query parameters
+
+<ParamField query="leadId" type="string" required>
+  The ID of the lead whose issuances to fetch. The authenticated agent must own this lead.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object[]">
+  Array of objects, each containing:
+
+  <Expandable title="properties">
+    <ResponseField name="policyName" type="string">
+      The name of the issued policy.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash
+curl "https://your-app.vercel.app/api/issuances?leadId=clx1abc123" \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+---
+
+## POST /api/issuances
+
+Records a new policy issuance for a lead. The `nextPremiumDue` date is automatically set to 30 days from the time of the request.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="leadId" type="string" required>
+  The ID of the lead this policy is being issued to. The authenticated agent must own this lead.
+</ParamField>
+
+<ParamField body="policyName" type="string" required>
+  Name of the policy being issued.
+</ParamField>
+
+<ParamField body="policyProvider" type="string">
+  Name of the insurance provider. Optional.
+</ParamField>
+
+<ParamField body="premiumAmount" type="string | number">
+  Monthly premium amount in INR. Accepts numeric strings like `"₹150/month"` — non-numeric characters are stripped automatically. Pass `null` or omit to leave blank.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the issuance was created.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The created `PolicyIssuance` object.
+
+  <Expandable title="PolicyIssuance properties">
+    <ResponseField name="id" type="string">
+      Unique issuance identifier (cuid).
+    </ResponseField>
+    <ResponseField name="leadId" type="string">
+      ID of the parent lead.
+    </ResponseField>
+    <ResponseField name="policyName" type="string">
+      Name of the issued policy.
+    </ResponseField>
+    <ResponseField name="policyProvider" type="string | null">
+      Insurance provider name.
+    </ResponseField>
+    <ResponseField name="premiumAmount" type="number | null">
+      Monthly premium in INR (integer).
+    </ResponseField>
+    <ResponseField name="issuedAt" type="string">
+      ISO 8601 datetime when the issuance was recorded.
+    </ResponseField>
+    <ResponseField name="expiresAt" type="string | null">
+      ISO 8601 datetime when the policy expires. Not set automatically.
+    </ResponseField>
+    <ResponseField name="status" type="string">
+      `"ACTIVE"` on creation.
+    </ResponseField>
+    <ResponseField name="nextPremiumDue" type="string">
+      ISO 8601 datetime set to 30 days from issuance.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 datetime of record creation.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 datetime of last update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-app.vercel.app/api/issuances \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{
+    "leadId": "clx1abc123",
+    "policyName": "PM Fasal Bima Yojana",
+    "policyProvider": "Government of India",
+    "premiumAmount": "120"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "clx2def456",
+    "leadId": "clx1abc123",
+    "policyName": "PM Fasal Bima Yojana",
+    "policyProvider": "Government of India",
+    "premiumAmount": 120,
+    "issuedAt": "2025-06-01T09:45:00.000Z",
+    "expiresAt": null,
+    "status": "ACTIVE",
+    "nextPremiumDue": "2025-07-01T09:45:00.000Z",
+    "createdAt": "2025-06-01T09:45:00.000Z",
+    "updatedAt": "2025-06-01T09:45:00.000Z"
+  }
+}
+```
+
+</CodeGroup>
+
+<Note>
+  Creating an issuance also updates the parent lead's `status` to `POLICY_ISSUED`.
+</Note>

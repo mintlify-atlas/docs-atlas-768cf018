@@ -1,0 +1,218 @@
+---
+title: "CRM"
+description: "Fetch the full CRM dashboard view with computed flags and stats, or update lead fields."
+---
+
+## Overview
+
+The CRM endpoint powers the main dashboard. A single `GET` request returns all of the agent's leads enriched with computed boolean flags (birthday today, premium due this week, etc.) alongside aggregate statistics. Use `PATCH` to update any editable field on a lead.
+
+<Note>
+  All endpoints require a valid Clerk session cookie.
+</Note>
+
+---
+
+## GET /api/crm
+
+Returns all leads for the authenticated agent with real-time computed flags and a stats summary.
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties" defaultOpen>
+    <ResponseField name="leads" type="EnrichedLead[]">
+      All leads owned by the agent, ordered newest first. Each lead includes the base `PolicyLead` fields plus the following computed properties.
+
+      <Expandable title="Computed flags">
+        <ResponseField name="isBirthdayToday" type="boolean">
+          `true` if the lead's `dateOfBirth` matches today's day and month.
+        </ResponseField>
+        <ResponseField name="isBirthdayThisWeek" type="boolean">
+          `true` if the lead's birthday falls within the next 7 days.
+        </ResponseField>
+        <ResponseField name="hasPremiumDue" type="boolean">
+          `true` if any linked issuance has `nextPremiumDue` within the next 30 days.
+        </ResponseField>
+        <ResponseField name="hasPremiumDueUrgent" type="boolean">
+          `true` if any linked issuance has `nextPremiumDue` within the next 7 days.
+        </ResponseField>
+        <ResponseField name="premiumsDue" type="PolicyIssuance[]">
+          Issuances with a premium due in the next 30 days.
+        </ResponseField>
+        <ResponseField name="issuances" type="PolicyIssuance[]">
+          All issuances linked to this lead.
+        </ResponseField>
+        <ResponseField name="reminders" type="Reminder[]">
+          Active (not done) reminders for this lead.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+
+    <ResponseField name="stats" type="object">
+      Aggregate counts computed from the leads array.
+
+      <Expandable title="Stats properties" defaultOpen>
+        <ResponseField name="total" type="number">
+          Total number of leads.
+        </ResponseField>
+        <ResponseField name="birthdaysToday" type="number">
+          Leads with a birthday today.
+        </ResponseField>
+        <ResponseField name="birthdaysThisWeek" type="number">
+          Leads with a birthday in the next 7 days.
+        </ResponseField>
+        <ResponseField name="premiumsDueCount" type="number">
+          Leads with a premium due in the next 30 days.
+        </ResponseField>
+        <ResponseField name="premiumsDueUrgentCount" type="number">
+          Leads with a premium due in the next 7 days.
+        </ResponseField>
+        <ResponseField name="policiesIssued" type="number">
+          Leads with status `POLICY_ISSUED`.
+        </ResponseField>
+        <ResponseField name="activeReminders" type="number">
+          Total active (not done) reminders across all leads.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://your-app.vercel.app/api/crm \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+```json Response
+{
+  "success": true,
+  "data": {
+    "leads": [
+      {
+        "id": "clx1abc123",
+        "householdName": "Ramesh Patel",
+        "status": "CONTACTED",
+        "isBirthdayToday": false,
+        "isBirthdayThisWeek": true,
+        "hasPremiumDue": true,
+        "hasPremiumDueUrgent": false,
+        "premiumsDue": [],
+        "issuances": [],
+        "reminders": []
+      }
+    ],
+    "stats": {
+      "total": 42,
+      "birthdaysToday": 1,
+      "birthdaysThisWeek": 3,
+      "premiumsDueCount": 8,
+      "premiumsDueUrgentCount": 2,
+      "policiesIssued": 15,
+      "activeReminders": 6
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## PATCH /api/crm
+
+Updates one or more fields on a lead. Only the fields you include in the request body are changed; omitted fields are left unchanged.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="leadId" type="string" required>
+  The ID of the lead to update. The authenticated agent must own this lead.
+</ParamField>
+
+<ParamField body="status" type="string">
+  New status. One of `NEW`, `CONTACTED`, `POLICY_ISSUED`, `REJECTED`.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Contact phone number. Pass `null` to clear.
+</ParamField>
+
+<ParamField body="income" type="number | string">
+  Monthly household income in INR. Pass `null` or an empty string to clear.
+</ParamField>
+
+<ParamField body="familySize" type="number | string">
+  Number of people in the household. Pass `null` or an empty string to clear.
+</ParamField>
+
+<ParamField body="notes" type="string">
+  Free-text notes. Pass `null` to clear.
+</ParamField>
+
+<ParamField body="dateOfBirth" type="string">
+  ISO 8601 date string (e.g. `"1985-03-15"`). Pass `null` to clear.
+</ParamField>
+
+<ParamField body="followUpAt" type="string">
+  ISO 8601 datetime for a scheduled follow-up. Pass `null` to clear.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the update succeeded.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated `PolicyLead` object.
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X PATCH https://your-app.vercel.app/api/crm \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{
+    "leadId": "clx1abc123",
+    "status": "CONTACTED",
+    "phone": "9876543210",
+    "income": 75000,
+    "familySize": 4,
+    "dateOfBirth": "1982-07-20",
+    "followUpAt": "2025-06-15T10:00:00.000Z"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "clx1abc123",
+    "householdName": "Ramesh Patel",
+    "phone": "9876543210",
+    "income": 75000,
+    "familySize": 4,
+    "status": "CONTACTED",
+    "notes": null,
+    "dateOfBirth": "1982-07-20T00:00:00.000Z",
+    "followUpAt": "2025-06-15T10:00:00.000Z",
+    "createdAt": "2025-06-01T09:30:00.000Z",
+    "updatedAt": "2025-06-10T14:22:00.000Z"
+  }
+}
+```
+
+</CodeGroup>

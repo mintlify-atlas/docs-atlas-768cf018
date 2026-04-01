@@ -1,0 +1,93 @@
+---
+title: "API overview"
+description: "Base URL, authentication, response envelope, and a full list of available endpoints."
+---
+
+## Base URL
+
+All endpoints are relative to the application root. SureLM is a Next.js app, so routes are served from the same origin as the dashboard:
+
+```
+/api
+```
+
+When calling from outside the browser (e.g. a script or integration test), prefix with your deployment URL:
+
+```
+https://your-app.vercel.app/api
+```
+
+## Authentication
+
+All routes require a valid Clerk session. In the browser the session cookie is sent automatically. When calling from a script you must supply the `__session` cookie or a Clerk session token.
+
+<Warning>
+  There is no public API key authentication. All routes call `auth()` from `@clerk/nextjs/server` and return `401 Unauthorized` if no session is found.
+</Warning>
+
+## Response envelope
+
+Every endpoint wraps its payload in a common JSON envelope:
+
+```json
+{
+  "success": true,
+  "data": { ... }
+}
+```
+
+On error:
+
+```json
+{
+  "success": false,
+  "error": "Human-readable error message"
+}
+```
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the request completed without errors.
+</ResponseField>
+
+<ResponseField name="data" type="object | array">
+  Present on successful responses. Shape varies by endpoint.
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Present on failed responses. A short, human-readable description of what went wrong.
+</ResponseField>
+
+## Rate limiting
+
+Rate limiting is not currently implemented at the API layer. Upstream providers (AWS Bedrock, Groq, Pinecone) apply their own limits.
+
+## Available endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/chat` | Stream AI policy recommendations or answers via SSE |
+| `GET` | `/api/leads` | List all leads for the authenticated agent |
+| `POST` | `/api/leads` | Create a new policy lead |
+| `DELETE` | `/api/leads/[id]` | Delete a lead by ID |
+| `GET` | `/api/crm` | Fetch all leads with computed flags and dashboard stats |
+| `PATCH` | `/api/crm` | Update lead fields |
+| `GET` | `/api/issuances` | List policy issuances for a lead |
+| `POST` | `/api/issuances` | Record a new policy issuance |
+| `POST` | `/api/reminders` | Create a reminder |
+| `PATCH` | `/api/reminders` | Mark a reminder as done |
+| `GET` | `/api/birthdays` | List upcoming birthday reminders |
+| `POST` | `/api/birthdays` | Force-refresh birthday reminders |
+| `PATCH` | `/api/birthdays` | Mark a birthday wish as sent |
+| `POST` | `/api/ocr` | Validate an Aadhaar or PAN card image |
+| `GET` | `/api/messages` | Fetch conversation history for a lead |
+| `POST` | `/api/messages` | Save a message to conversation history |
+
+## HTTP status codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Success |
+| `400` | Bad request — missing or invalid fields |
+| `401` | Unauthorized — no valid Clerk session |
+| `404` | Resource not found |
+| `500` | Internal server error |

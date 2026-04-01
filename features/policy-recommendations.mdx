@@ -1,0 +1,96 @@
+---
+title: "Policy recommendations"
+description: "Describe a household profile in the AI chat and receive 3 tailored policy recommendations drawn from real insurer documents."
+---
+
+## Overview
+
+When you describe a household to the AI assistant, it searches a library of real insurance policy documents and returns exactly 3 recommendations suited to that household's profile. This keeps recommendations accurate and grounded in actual policy terms, not generic suggestions.
+
+## How to get recommendations
+
+<Steps>
+  <Step title="Open a lead's chat">
+    Go to **CRM → All Leads**, click a household name, and use the chat panel on the right.
+  </Step>
+  <Step title="Describe the household">
+    Send a message describing the household's income, family size, occupation, location, and insurance needs. The more detail you provide, the better the match.
+
+    ```text
+    Family of 4 in rural Rajasthan. Husband is a daily wage laborer,
+    wife manages the household. Annual income around ₹60,000.
+    Two young children. No existing insurance. Worried about
+    accidental injury and child education.
+    ```
+  </Step>
+  <Step title="Review the 3 policy cards">
+    The AI returns a brief analysis of the household's needs followed by 3 policy recommendation cards.
+  </Step>
+  <Step title="Ask follow-up questions">
+    Ask about any card — eligibility, claim process, exclusions, or comparisons. The AI answers using facts from the same policy documents used for the recommendations.
+  </Step>
+  <Step title="Issue a policy">
+    When you and the customer agree on a policy, click **Issue Policy** on its card to start the KYC verification process.
+  </Step>
+</Steps>
+
+## What each policy card shows
+
+<AccordionGroup>
+  <Accordion title="Policy name">
+    The exact name of the policy as it appears in the insurer's documents — for example, "PM Fasal Bima Yojana" or "Pradhan Mantri Jan Arogya Yojana".
+  </Accordion>
+  <Accordion title="Provider">
+    The name of the insurance company or government scheme offering the policy.
+  </Accordion>
+  <Accordion title="Premium">
+    The monthly premium amount in rupees (e.g., ₹250/month).
+  </Accordion>
+  <Accordion title="Coverage">
+    The sum insured or maximum benefit amount (e.g., ₹5 lakh).
+  </Accordion>
+  <Accordion title="Policy type tag">
+    A label indicating the category: **Health**, **Crop**, **Life**, or **Accident**.
+  </Accordion>
+</AccordionGroup>
+
+## How the AI finds the right policies
+
+When you describe a household, the AI searches a vector database (Pinecone) that indexes the full text of real insurer policy documents. It retrieves the most relevant document sections and uses them to generate recommendations with accurate names, figures, and terms.
+
+<Note>
+  You are always seeing recommendations drawn from actual policy documents. The AI will not invent policy names, premium amounts, or coverage figures.
+</Note>
+
+## Asking follow-up questions
+
+After recommendations appear, you can ask the AI to explain or compare them.
+
+Examples of useful follow-up questions:
+
+- "What is the claim process for the second policy?"
+- "Which of these three covers pre-existing conditions?"
+- "Is the first policy available in Uttar Pradesh?"
+- "Compare the premiums and coverage of all three."
+
+The AI refers only to the policies already shown in the conversation. It will not substitute different policies mid-conversation.
+
+## Issuing a recommended policy
+
+Once the customer agrees on a policy:
+
+<Steps>
+  <Step title="Click Issue Policy">
+    Click the **Issue Policy** button on the relevant policy card in the chat.
+  </Step>
+  <Step title="Complete KYC verification">
+    The [KYC document modal](/features/document-ocr) opens. Upload the customer's Aadhaar Card and PAN Card for validation.
+  </Step>
+  <Step title="Confirm issuance">
+    Once both documents are validated, click **Issue Policy** in the modal. The lead's status updates to **Policy Issued** and the policy appears in the lead's issuances list.
+  </Step>
+</Steps>
+
+<Tip>
+  If a customer needs time to think, you can leave the conversation and return later. The full chat history is saved, including the recommendation cards.
+</Tip>

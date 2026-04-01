@@ -1,0 +1,62 @@
+---
+title: "Introduction"
+description: "SureLM is an AI-powered rural insurance CRM platform that helps grassroots field agents recommend, track, and manage insurance policies for low-income households across India."
+---
+
+## Welcome to SureLM
+
+SureLM empowers insurance field agents with AI-driven decision support — so they can serve rural households more effectively, recommend the right policies, and stay on top of every relationship.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Set up SureLM and complete your first policy recommendation in minutes.
+  </Card>
+  <Card title="AI Chat" icon="message-bot" href="/features/ai-chat">
+    Use the AI assistant to get instant policy recommendations for any household profile.
+  </Card>
+  <Card title="CRM & Leads" icon="users" href="/features/crm">
+    Manage your household leads, track policy status, and never miss a follow-up.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    Explore the full REST API for leads, chat, issuances, and more.
+  </Card>
+</CardGroup>
+
+## What SureLM does
+
+SureLM bridges the gap between insurance providers and rural communities by giving field agents a powerful yet simple toolkit:
+
+- **AI-powered recommendations** — Describe a household's income, family size, and needs; get 3 tailored policy recommendations backed by real policy documents via RAG.
+- **Conversational chat interface** — Ask follow-up questions, compare policies, and get plain-language explanations. Powered by AWS Bedrock (Claude) with Groq/LLaMA fallback.
+- **Household CRM** — Track every lead from first contact through policy issuance. Filter, search, and update records on the go.
+- **Premium & birthday reminders** — Get daily alerts for upcoming premium renewals and customer birthdays so you never miss an opportunity to connect.
+- **KYC document OCR** — Validate Aadhaar and PAN cards using AI vision — no manual data entry required.
+
+## Who is SureLM for?
+
+SureLM is designed for **grassroots insurance agents** who work directly with rural and semi-urban households in India. It assumes:
+
+- You work in the field and need a fast, mobile-friendly interface.
+- Your customers may have limited documents and intermittent connectivity.
+- You need to recommend policies from multiple insurers accurately and confidently.
+
+<Note>
+  SureLM is a Next.js 16 application using Clerk for authentication, Neon PostgreSQL for data storage, and Pinecone for vector search. See the [Configuration](/configuration/environment-variables) section to set up your environment.
+</Note>
+
+## Explore the docs
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="lock" href="/authentication">
+    Learn how Clerk powers agent sign-in and protects your dashboard.
+  </Card>
+  <Card title="Policy Recommendations" icon="shield-check" href="/features/policy-recommendations">
+    Understand how the RAG engine retrieves and ranks policies.
+  </Card>
+  <Card title="Document OCR" icon="scan" href="/features/document-ocr">
+    Validate KYC documents with AI-powered image recognition.
+  </Card>
+  <Card title="Deployment" icon="cloud" href="/deployment/overview">
+    Deploy SureLM to Vercel with your environment configuration.
+  </Card>
+</CardGroup>

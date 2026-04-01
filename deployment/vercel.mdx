@@ -1,0 +1,161 @@
+---
+title: "Deploy to Vercel"
+description: "Step-by-step guide to deploying SureLM on Vercel."
+---
+
+## Prerequisites
+
+Before starting, make sure you have:
+
+- A Vercel account connected to your GitHub organization
+- All five external services provisioned — see [Deployment overview](/deployment/overview)
+- All environment variable values collected and ready to paste
+
+## Deploy SureLM
+
+<Steps>
+  <Step title="Connect your GitHub repository">
+    1. Go to your [Vercel dashboard](https://vercel.com/dashboard) and click **Add New Project**.
+    2. Select your GitHub account and find the `aiforbharat` repository.
+    3. Click **Import**.
+  </Step>
+
+  <Step title="Configure build settings">
+    In the **Configure Project** screen, expand **Build & Development Settings** and override the build command.
+
+    <Warning>
+      You must override the default build command. Vercel uses `next build` by default, which skips Prisma client generation and causes a build failure. Set the build command to `prisma generate && next build`.
+    </Warning>
+
+    | Setting | Value |
+    |---------|-------|
+    | Framework preset | Next.js |
+    | Build command | `prisma generate && next build` |
+    | Output directory | *(leave as default)* |
+    | Install command | *(leave as default — `npm install`)* |
+  </Step>
+
+  <Step title="Add environment variables">
+    In the **Environment Variables** section, add every variable from your configuration. See [Environment variables](/configuration/environment-variables) for the complete list.
+
+    Key variables to add:
+
+    ```bash
+    # Database
+    DATABASE_URL=
+
+    # Clerk authentication
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+    CLERK_SECRET_KEY=
+    CLERK_WEBHOOK_SECRET=
+
+    # Pinecone
+    PINECONE_API_KEY=
+    PINECONE_INDEX=
+
+    # AWS Bedrock
+    AWS_REGION=
+    AWS_BEARER_TOKEN_BEDROCK=
+    BEDROCK_MODEL_ID=
+
+    # Groq
+    GROQ_API_KEY=
+    ```
+
+    <Tip>
+      Set variables for **Production**, **Preview**, and **Development** environments in one step by selecting all three checkboxes when adding each variable.
+    </Tip>
+  </Step>
+
+  <Step title="Deploy">
+    Click **Deploy**. Vercel clones your repository, runs `prisma generate && next build`, and publishes your app. The first build typically takes 2–4 minutes.
+
+    Once complete, Vercel gives you a live URL in the format `your-project.vercel.app`.
+  </Step>
+</Steps>
+
+## Post-deployment setup
+
+After your first successful deploy, complete the following steps to make the app fully functional.
+
+### Run database migration
+
+Your Neon database schema needs to be pushed before agents can use the platform. Run the following command from your local machine with `DATABASE_URL` set in your local `.env`:
+
+```bash
+npx prisma db push
+```
+
+Alternatively, if you have migration files, run:
+
+```bash
+npx prisma migrate deploy
+```
+
+### Configure Clerk webhook
+
+SureLM uses a Clerk webhook to create database records for new agents when they first sign up.
+
+<Steps>
+  <Step title="Open Clerk dashboard">
+    Go to your [Clerk dashboard](https://dashboard.clerk.com), select your application, and navigate to **Webhooks**.
+  </Step>
+  <Step title="Create a webhook endpoint">
+    Click **Add Endpoint** and enter your Vercel deployment URL:
+
+    ```
+    https://your-domain.vercel.app/api/webhooks
+    ```
+
+    Replace `your-domain` with your actual Vercel project subdomain or custom domain.
+  </Step>
+  <Step title="Subscribe to events">
+    Under **Subscribe to events**, enable:
+
+    - `user.created`
+
+    Click **Create**.
+  </Step>
+  <Step title="Copy the signing secret">
+    After creating the webhook, copy the **Signing Secret** shown in the webhook details. Add it to your Vercel environment variables as `CLERK_WEBHOOK_SECRET`, then redeploy or trigger a new build for the change to take effect.
+  </Step>
+</Steps>
+
+### Populate the Pinecone index
+
+The AI policy recommendation feature requires embeddings in your Pinecone index. If you haven't already run your ingestion script, do so now:
+
+```bash
+# Example — adjust to match your ingestion script location
+npx ts-node scripts/ingest-policies.ts
+```
+
+<Note>
+  Until the Pinecone index contains policy document embeddings, the AI chat feature will return no recommendations. Agents will see empty results even when the app is otherwise working correctly.
+</Note>
+
+## Serverless function timeouts
+
+SureLM uses streaming responses for the AI chat interface. Vercel's default serverless function timeout is **10 seconds** on the Hobby plan, which may be too short for some AI model responses — especially on first load when models are cold.
+
+If agents report chat responses cutting off or timing out, increase the maximum function duration:
+
+1. Go to your Vercel project **Settings** → **Functions**.
+2. Set **Maximum Duration** to `60` seconds (requires Pro plan or higher).
+
+Alternatively, add a `maxDuration` export to your streaming API route:
+
+```typescript
+// app/api/chat/route.ts
+export const maxDuration = 60;
+```
+
+<Tip>
+  The Groq fallback provider typically responds faster than AWS Bedrock. If you're on the Hobby plan and experiencing timeouts, ensure Groq is correctly configured as a fallback.
+</Tip>
+
+## Redeployments
+
+When you push changes to your main branch, Vercel automatically rebuilds and redeploys the app. No additional steps are needed for code changes.
+
+If you update environment variables in the Vercel dashboard, trigger a manual redeploy from **Deployments** → **Redeploy** for the changes to take effect.

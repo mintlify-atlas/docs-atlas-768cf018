@@ -1,0 +1,89 @@
+---
+title: "Document OCR"
+description: "Validate a customer's Aadhaar Card and PAN Card using AI-powered image recognition before issuing a policy."
+---
+
+## Overview
+
+Before issuing any policy, SureLM requires KYC verification using the customer's government-issued ID documents. The OCR validator reads the uploaded images, extracts the name printed on each document, and checks that it matches the household name in your CRM.
+
+You do not need to type anything — the AI reads the documents for you.
+
+## Supported document types
+
+| Document | Purpose |
+|---|---|
+| **Aadhaar Card** | Primary identity proof — 12-digit UID issued by UIDAI |
+| **PAN Card** | Income and tax identity proof issued by the Income Tax Department |
+
+Both documents are required before a policy can be issued.
+
+## How to complete KYC
+
+<Steps>
+  <Step title="Click Issue Policy on a recommendation card">
+    In the AI chat, find the policy you want to issue and click **Issue Policy**. The KYC verification modal opens automatically.
+  </Step>
+  <Step title="Upload the Aadhaar Card">
+    Click the **Upload** zone under Aadhaar Card and select a photo of the customer's Aadhaar from your device. Accepted formats: JPEG, PNG, WEBP.
+  </Step>
+  <Step title="Wait for validation">
+    A spinner appears while the AI reads the document. This takes a few seconds.
+  </Step>
+  <Step title="Upload the PAN Card">
+    Repeat the same upload step for the PAN Card.
+  </Step>
+  <Step title="Review validation results">
+    Each document card shows a green check and the extracted name if valid, or a red error with the reason if invalid.
+  </Step>
+  <Step title="Issue the policy">
+    Once both documents show a green check, the **Issue Policy** button becomes active. Click it to confirm the issuance.
+  </Step>
+</Steps>
+
+## Validation checks
+
+The AI performs four checks on each uploaded image:
+
+<AccordionGroup>
+  <Accordion title="Correct document type">
+    The AI checks that you uploaded the right document. If you upload a driving license where an Aadhaar is expected, the validation fails with a message like: "Wrong document — got Driving License, expected Aadhaar Card."
+  </Accordion>
+  <Accordion title="Name matching">
+    The name extracted from the document is compared against the household name stored in your CRM. The matching is fuzzy — it allows for minor spelling differences, regional transliteration variations (Hindi to English), and first-name-only matches.
+  </Accordion>
+  <Accordion title="Document readability">
+    The AI checks whether the image is clear enough to read. Blurry, dark, or heavily cropped images will fail with: "Document is unreadable. Please upload a clearer photo."
+  </Accordion>
+  <Accordion title="Confidence level">
+    Even if a document passes the other checks, a very low-confidence read (caused by poor image quality) will still fail. The AI reports: "Image quality too low. Please retake the photo."
+  </Accordion>
+</AccordionGroup>
+
+## What validation results mean
+
+| Result | What you see | What to do |
+|---|---|---|
+| **Valid** | Green check + extracted name | Proceed to the next document |
+| **Wrong document** | Red error: "Wrong document — got X, expected Y" | Upload the correct document |
+| **Name mismatch** | Red error: "Name X doesn't match customer Y" | Check the household name in the CRM or ask the customer to confirm their ID |
+| **Unreadable** | Red error: "Document is unreadable" | Take a new photo with better lighting |
+| **Low confidence** | Red error: "Image quality too low" | Retake the photo in better lighting or closer distance |
+
+Click **Try again →** under any invalid document to upload a new image without closing the modal.
+
+## Tips for a successful scan
+
+<Tip>
+  Take the photo in natural daylight or under bright indoor light. Avoid shadows falling across the document.
+</Tip>
+
+- Hold the camera parallel to the document — angled shots reduce readability.
+- Make sure all four corners of the card are visible in the frame.
+- Avoid using a photo of a photo or a screen display of the document.
+- If the Aadhaar card is laminated, watch for glare. Move slightly to eliminate reflections before shooting.
+- Ensure the customer's name on the document is in the same language (English) as the name stored in your CRM, or close enough for fuzzy matching to succeed.
+
+<Warning>
+  Both Aadhaar and PAN cards must pass validation before the **Issue Policy** button activates. You cannot skip one document.
+</Warning>

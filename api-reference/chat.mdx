@@ -1,0 +1,212 @@
+---
+title: "Chat"
+description: "Stream AI-generated insurance policy recommendations or conversational answers via Server-Sent Events."
+---
+
+## Overview
+
+`POST /api/chat`
+
+Sends a message to the AI assistant and receives a Server-Sent Events (SSE) stream in response. The AI operates in two modes depending on the message content:
+
+- **Recommendation mode** — triggered when the agent describes a household (income, family size, occupation). Returns exactly three policy recommendations.
+- **Conversation mode** — triggered for follow-up questions, policy comparisons, greetings, or anything else. Returns a text answer.
+
+The route retrieves relevant policy documents from Pinecone before calling the LLM, so answers are grounded in real policy data.
+
+<Note>
+  Unlike other API routes, `/api/chat` does not enforce a Clerk session check. In the browser-based dashboard, the session cookie is sent automatically. All other routes explicitly require a valid session.
+</Note>
+
+### LLM provider fallback
+
+The route tries AWS Bedrock (via `ConverseStreamCommand`) first. If Bedrock fails for any reason, it automatically falls back to Groq (`meta-llama/llama-4-scout-17b-16e-instruct`). Long conversation histories are summarised by Groq before being sent to the primary model to stay within context limits.
+
+---
+
+## Request
+
+`Content-Type: application/json`
+
+<ParamField body="message" type="string" required>
+  The agent's current message or question.
+</ParamField>
+
+<ParamField body="history" type="HistoryMessage[]" default="[]">
+  Prior messages in the conversation, oldest first.
+
+  <Expandable title="HistoryMessage properties">
+    <ResponseField name="role" type="string" required>
+      `"agent"` for messages sent by the field agent, `"ai"` for previous AI responses.
+    </ResponseField>
+    <ResponseField name="content" type="string" required>
+      The raw text content of the message. AI messages contain the full JSON string returned by the model (e.g. `{"type":"recommendation",...}`).
+    </ResponseField>
+  </Expandable>
+</ParamField>
+
+---
+
+## Response
+
+The response is an SSE stream with `Content-Type: text/event-stream`. Each line is a `data:` event containing a JSON object.
+
+### Token event
+
+Sent for each streamed text chunk during generation. Use this to show a typing indicator in the UI.
+
+```json
+{ "type": "token", "token": "Here are" }
+```
+
+<ResponseField name="type" type="string">
+  Always `"token"`.
+</ResponseField>
+<ResponseField name="token" type="string">
+  A partial text fragment from the model output.
+</ResponseField>
+
+### Done event
+
+Sent once after the full response has been accumulated and parsed. This is the authoritative result.
+
+```json
+{
+  "type": "done",
+  "success": true,
+  "data": { ... }
+}
+```
+
+<ResponseField name="type" type="string">
+  Always `"done"`.
+</ResponseField>
+<ResponseField name="success" type="boolean">
+  `false` only if both Bedrock and Groq failed.
+</ResponseField>
+<ResponseField name="data" type="object">
+  Either a `RecommendationResponse` or a `MessageResponse`.
+
+  <Expandable title="RecommendationResponse">
+    <ResponseField name="type" type="string">
+      Always `"recommendation"`.
+    </ResponseField>
+    <ResponseField name="analysis" type="string">
+      Two-sentence analysis of the household's insurance needs.
+    </ResponseField>
+    <ResponseField name="policies" type="Policy[]">
+      Exactly three policy objects.
+
+      <Expandable title="Policy properties">
+        <ResponseField name="name" type="string">
+          Exact policy name from the source documents.
+        </ResponseField>
+        <ResponseField name="provider" type="string">
+          Insurance provider name.
+        </ResponseField>
+        <ResponseField name="premium" type="string">
+          Monthly premium, e.g. `"₹150/month"`.
+        </ResponseField>
+        <ResponseField name="coverage" type="string">
+          Coverage amount, e.g. `"₹2 lakh"`.
+        </ResponseField>
+        <ResponseField name="tag" type="string">
+          Policy category: `"Health"`, `"Crop"`, `"Life"`, or `"Accident"`.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+
+  <Expandable title="MessageResponse">
+    <ResponseField name="type" type="string">
+      Always `"message"`.
+    </ResponseField>
+    <ResponseField name="content" type="string">
+      The AI's conversational answer.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Examples
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-app.vercel.app/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Family of 4, farmer, annual income 80000, looking for health coverage",
+    "history": []
+  }'
+```
+
+```javascript JavaScript (SSE)
+const response = await fetch("/api/chat", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    message: "Family of 4, farmer, annual income 80000",
+    history: [],
+  }),
+});
+
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+
+  const lines = decoder.decode(value).split("\n");
+  for (const line of lines) {
+    if (!line.startsWith("data: ")) continue;
+    const event = JSON.parse(line.slice(6));
+
+    if (event.type === "token") {
+      process.stdout.write(event.token); // stream to UI
+    } else if (event.type === "done") {
+      console.log("Final result:", event.data);
+    }
+  }
+}
+```
+
+</CodeGroup>
+
+### Example recommendation response (done event)
+
+```json
+{
+  "type": "done",
+  "success": true,
+  "data": {
+    "type": "recommendation",
+    "analysis": "This farming household of four has limited income and faces both health and agricultural risks. Prioritising affordable health cover alongside crop insurance would provide the most comprehensive protection.",
+    "policies": [
+      {
+        "name": "PM Fasal Bima Yojana",
+        "provider": "Government of India",
+        "premium": "₹120/month",
+        "coverage": "₹2 lakh",
+        "tag": "Crop"
+      },
+      {
+        "name": "Pradhan Mantri Jeevan Jyoti Bima Yojana",
+        "provider": "LIC",
+        "premium": "₹30/month",
+        "coverage": "₹2 lakh",
+        "tag": "Life"
+      },
+      {
+        "name": "Ayushman Bharat PM-JAY",
+        "provider": "Government of India",
+        "premium": "₹0/month",
+        "coverage": "₹5 lakh",
+        "tag": "Health"
+      }
+    ]
+  }
+}
+```

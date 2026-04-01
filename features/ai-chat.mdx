@@ -1,0 +1,102 @@
+---
+title: "AI chat"
+description: "Use the conversational AI assistant to get instant policy recommendations and answers for any household profile."
+---
+
+## Overview
+
+The AI chat interface is the core of SureLM. For each lead, you get a dedicated conversation where you can describe a household and receive tailored policy recommendations — or ask follow-up questions to compare and explain specific policies.
+
+Responses stream in with a typing effect as the AI generates them in real time.
+
+<CardGroup cols={2}>
+  <Card title="Policy recommendations" icon="shield-check" href="/features/policy-recommendations">
+    Learn how the AI recommends exactly 3 policies for each household profile.
+  </Card>
+  <Card title="Document OCR" icon="scan" href="/features/document-ocr">
+    Validate KYC documents before issuing a policy.
+  </Card>
+</CardGroup>
+
+## Starting a conversation
+
+Each lead has its own persistent chat history. Open a lead from the CRM, then use the chat panel on the right side of the screen.
+
+<Steps>
+  <Step title="Open a lead">
+    Go to **CRM → All Leads** and click on any household name to open their profile.
+  </Step>
+  <Step title="Describe the household">
+    Type a message in the chat input describing the household's profile — their income, family size, occupation, location, and any specific insurance needs.
+  </Step>
+  <Step title="Receive recommendations">
+    The AI responds with 3 policy recommendation cards. Each card shows the policy name, provider, monthly premium, coverage amount, and policy type.
+  </Step>
+  <Step title="Ask follow-up questions">
+    Ask about eligibility, claim processes, or comparisons between the recommended policies. The AI refers back to the policies already shown and answers with specific details.
+  </Step>
+</Steps>
+
+## Response types
+
+The AI produces two types of responses depending on what you send.
+
+<AccordionGroup>
+  <Accordion title="Recommendation — 3 policy cards">
+    Triggered when you describe a household profile. The AI analyzes the profile and returns exactly 3 policy cards with:
+
+    - **Policy name** — the exact name from the insurer's documents
+    - **Provider** — the insurance company
+    - **Premium** — monthly cost (e.g., ₹250/month)
+    - **Coverage** — sum insured (e.g., ₹5 lakh)
+    - **Policy type tag** — Health, Crop, Life, or Accident
+
+    Each card has an **Issue Policy** button. Clicking it opens the KYC verification flow.
+  </Accordion>
+  <Accordion title="Message — conversational answer">
+    Triggered for follow-up questions, comparisons, greetings, or anything that isn't a household description. The AI answers using specific facts, figures, and eligibility criteria drawn from the policy documents.
+
+    If you've already seen recommendations, the AI only explains those exact policies — it won't suggest different ones mid-conversation.
+  </Accordion>
+</AccordionGroup>
+
+## Real-time streaming
+
+Responses use **Server-Sent Events (SSE)** to stream tokens as they are generated. You'll see the text appear word by word, giving you a live typing effect. The final structured response (recommendation cards or message) is delivered at the end of the stream.
+
+<Note>
+  If the primary AI provider is temporarily unavailable, the system automatically falls back to a secondary provider with no action required from you.
+</Note>
+
+## Tips for better recommendations
+
+The more context you provide about a household, the more relevant the recommendations will be.
+
+<Tip>
+  Include income level, family size, occupation type, and any specific risk concerns (crop loss, health emergencies, accidental death) in your first message.
+</Tip>
+
+Here is an example of a well-structured household description:
+
+```text
+Family of 5 in rural Maharashtra. Head of household is a farmer,
+annual income around ₹80,000. Two school-age children, elderly
+parent with diabetes. Main concerns: crop failure and medical expenses.
+No existing insurance.
+```
+
+<AccordionGroup>
+  <Accordion title="What to include for crop farmers">
+    Mention the crop type, landholding size (in acres), and whether the area is drought-prone or flood-prone. This helps the AI surface relevant crop insurance schemes.
+  </Accordion>
+  <Accordion title="What to include for health coverage">
+    Note the family size, ages of dependents, any pre-existing conditions, and the nearest hospital distance. This helps the AI match appropriate health insurance sum insured and network coverage.
+  </Accordion>
+  <Accordion title="What to include for life or accident coverage">
+    Mention the primary breadwinner's occupation (e.g., daily wage laborer, truck driver, construction worker) and whether the household depends on a single income. Occupational hazard information helps the AI recommend the right accidental death benefit coverage.
+  </Accordion>
+</AccordionGroup>
+
+## Issuing a policy from chat
+
+Once you identify the right policy in the chat, click **Issue Policy** on its card. This opens the [KYC document verification](/features/document-ocr) modal where you upload the customer's Aadhaar and PAN card before confirming the issuance.

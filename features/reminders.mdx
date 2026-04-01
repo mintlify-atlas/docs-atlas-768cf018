@@ -1,0 +1,106 @@
+---
+title: "Reminders"
+description: "Stay on top of customer birthdays and premium renewal dates with automatic daily reminders on your CRM dashboard."
+---
+
+## Overview
+
+SureLM surfaces two types of reminders so you never miss a meaningful touchpoint with a customer: birthday wishes and premium renewal follow-ups. Both appear in the CRM sidebar and are updated automatically based on each lead's date of birth and active policy issuances.
+
+## Birthday reminders
+
+The **Birthdays** section in the CRM sidebar shows customers whose birthday is today or coming up this week.
+
+### What you see
+
+Each birthday entry shows:
+
+- The household name and avatar
+- The customer's age they are turning
+- How many days until their birthday (or "Today" if it is their birthday today)
+- A **Send Wish** action button
+
+### Sending a birthday wish
+
+Click **Send Wish** on any birthday entry to mark the wish as sent. The entry is then marked done and removed from the active list.
+
+<Note>
+  Customers with a birthday today are shown at the top of the list. The **Birthdays today** count on the Dashboard stat card reflects only today's birthdays, not the full week.
+</Note>
+
+### Setting up birthday reminders
+
+Birthday reminders are generated automatically when you set a **Date of birth** on a lead. To add or update a date of birth:
+
+<Steps>
+  <Step title="Open the lead">
+    Go to **CRM → All Leads** and click the household name.
+  </Step>
+  <Step title="Enter the date of birth">
+    Fill in the **Date of birth** field in the lead detail modal.
+  </Step>
+  <Step title="Save">
+    Click **Save**. The customer will now appear in the Birthdays section when their birthday approaches.
+  </Step>
+</Steps>
+
+## Premium due reminders
+
+The **Premium Due** section shows customers who have a policy premium renewal coming up. It is split into two tabs:
+
+| Tab | What it shows |
+|---|---|
+| **Urgent** | Premiums due within the next 7 days |
+| **Soon** | Premiums due within the next 30 days (but not urgent) |
+
+### What you see
+
+Each premium due entry shows:
+
+- The household name
+- The policy name and provider
+- The premium amount
+- How many days until the due date
+
+### Acting on a premium reminder
+
+Contact the customer before their renewal date to confirm continued coverage or discuss any changes to their policy. Once you have spoken with them, mark the reminder as done from the lead detail modal.
+
+<Steps>
+  <Step title="Open the lead">
+    Click the household name in the Premium Due list to open the lead detail modal.
+  </Step>
+  <Step title="Find the reminder">
+    Scroll to the **Reminders** section in the modal. Active reminders are listed with their type and scheduled date.
+  </Step>
+  <Step title="Mark as done">
+    Click the checkmark next to the reminder to mark it as done. It will no longer appear in the Premium Due section.
+  </Step>
+</Steps>
+
+<Tip>
+  Check the **Urgent** tab every morning. Customers with premiums due this week are at risk of a lapse in coverage if you don't reach them in time.
+</Tip>
+
+## Reminders on the Dashboard
+
+The main **Dashboard** section shows two of the most important reminder counts as stat cards:
+
+- **Birthdays today** — number of customers with a birthday on the current date
+- **Premiums due** — total number of customers with a premium renewal within the next 30 days
+
+The sidebar navigation badges next to **Birthdays** and **Premium Due** reflect the same counts, so you always know your pending tasks from any section of the CRM.
+
+<Warning>
+  Reminder counts update when the page loads. If you have just added a new lead with a near date of birth or a policy with an upcoming renewal, refresh the page to see the updated counts.
+</Warning>
+
+## Follow-up reminders
+
+Beyond birthday and premium reminders, you can schedule a manual **follow-up reminder** on any lead by setting a **Follow-up date** in the lead detail modal. This creates a `FOLLOWUP` type reminder that will appear as active until you mark it done.
+
+Follow-up reminders are useful for:
+
+- Scheduling a second visit after a first conversation
+- Reminding yourself to call back after a customer requested time to decide
+- Tracking any other time-sensitive action that doesn't fit the automatic reminder types

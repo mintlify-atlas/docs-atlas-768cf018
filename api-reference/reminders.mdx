@@ -1,0 +1,262 @@
+---
+title: "Reminders & birthdays"
+description: "Create and manage follow-up reminders, and retrieve upcoming birthday reminders for leads."
+---
+
+## Overview
+
+SureLM has two reminder systems:
+
+- **Reminders** (`/api/reminders`) — general-purpose reminders tied to a lead. Can be of type `FOLLOWUP` or `BIRTHDAY`. Agents mark them done via `PATCH`.
+- **Birthday reminders** (`/api/birthdays`) — computed from lead `dateOfBirth` fields. Refreshed automatically on first access and on demand via `POST`. Agents mark birthday wishes as sent via `PATCH`.
+
+<Note>
+  All endpoints require a valid Clerk session cookie.
+</Note>
+
+---
+
+## POST /api/reminders
+
+Creates a new reminder for a lead.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="leadId" type="string" required>
+  The ID of the lead this reminder is for. The authenticated agent must own this lead.
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  Reminder type. One of `FOLLOWUP` or `BIRTHDAY`.
+</ParamField>
+
+<ParamField body="scheduledAt" type="string" required>
+  ISO 8601 datetime when the reminder should fire.
+</ParamField>
+
+<ParamField body="note" type="string">
+  Optional note or description for the reminder.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the reminder was created.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The created `Reminder` object.
+
+  <Expandable title="Reminder properties">
+    <ResponseField name="id" type="string">
+      Unique reminder identifier (cuid).
+    </ResponseField>
+    <ResponseField name="leadId" type="string">
+      ID of the parent lead.
+    </ResponseField>
+    <ResponseField name="type" type="string">
+      `"FOLLOWUP"` or `"BIRTHDAY"`.
+    </ResponseField>
+    <ResponseField name="scheduledAt" type="string">
+      ISO 8601 datetime for the reminder.
+    </ResponseField>
+    <ResponseField name="note" type="string | null">
+      Optional note.
+    </ResponseField>
+    <ResponseField name="isDone" type="boolean">
+      `false` on creation.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 datetime of record creation.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST https://your-app.vercel.app/api/reminders \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{
+    "leadId": "clx1abc123",
+    "type": "FOLLOWUP",
+    "scheduledAt": "2025-06-15T10:00:00.000Z",
+    "note": "Call to discuss crop insurance renewal"
+  }'
+```
+
+```json Response
+{
+  "success": true,
+  "data": {
+    "id": "clx3ghi789",
+    "leadId": "clx1abc123",
+    "type": "FOLLOWUP",
+    "scheduledAt": "2025-06-15T10:00:00.000Z",
+    "note": "Call to discuss crop insurance renewal",
+    "isDone": false,
+    "createdAt": "2025-06-01T09:50:00.000Z"
+  }
+}
+```
+
+</CodeGroup>
+
+---
+
+## PATCH /api/reminders
+
+Marks a reminder as done.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="reminderId" type="string" required>
+  The ID of the reminder to mark as done. The reminder must belong to a lead owned by the authenticated agent.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when updated.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated `Reminder` object with `isDone: true`.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X PATCH https://your-app.vercel.app/api/reminders \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{ "reminderId": "clx3ghi789" }'
+```
+
+---
+
+## GET /api/birthdays
+
+Returns all birthday reminders for the agent's leads, ordered by days until birthday (ascending). If no records exist yet, they are generated automatically before responding.
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="BirthdayReminder[]">
+  Array of birthday reminder objects, sorted by `daysUntil`.
+
+  <Expandable title="BirthdayReminder properties">
+    <ResponseField name="id" type="string">
+      Unique identifier (cuid).
+    </ResponseField>
+    <ResponseField name="leadId" type="string">
+      ID of the parent lead.
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      Household name copied from the lead.
+    </ResponseField>
+    <ResponseField name="phone" type="string | null">
+      Phone number copied from the lead.
+    </ResponseField>
+    <ResponseField name="dateOfBirth" type="string">
+      ISO 8601 date of birth.
+    </ResponseField>
+    <ResponseField name="daysUntil" type="number">
+      Days until the next birthday. `0` means today.
+    </ResponseField>
+    <ResponseField name="isToday" type="boolean">
+      `true` if the birthday is today.
+    </ResponseField>
+    <ResponseField name="wishSent" type="boolean">
+      `true` if the agent has marked the birthday wish as sent.
+    </ResponseField>
+    <ResponseField name="refreshedAt" type="string">
+      ISO 8601 datetime when this record was last computed.
+    </ResponseField>
+    <ResponseField name="lead" type="object">
+      Partial lead data included for context.
+
+      <Expandable title="Included lead fields">
+        <ResponseField name="status" type="string">
+          Current lead status.
+        </ResponseField>
+        <ResponseField name="issuances" type="object[]">
+          Array of `{ policyName, premiumAmount }` objects.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Example
+
+```bash
+curl https://your-app.vercel.app/api/birthdays \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+---
+
+## POST /api/birthdays
+
+Force-refreshes all birthday reminder records for the agent. Deletes existing records and recomputes from current lead `dateOfBirth` values.
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object[]">
+  The newly computed reminder records (same shape as the GET response, without the `lead` include).
+</ResponseField>
+
+### Example
+
+```bash
+curl -X POST https://your-app.vercel.app/api/birthdays \
+  -H "Cookie: __session=<clerk-session-token>"
+```
+
+---
+
+## PATCH /api/birthdays
+
+Marks a birthday wish as sent for a specific `BirthdayReminder`.
+
+### Request
+
+`Content-Type: application/json`
+
+<ParamField body="id" type="string" required>
+  The ID of the `BirthdayReminder` record to update. Must belong to a lead owned by the authenticated agent.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean" required>
+  `true` when updated.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated `BirthdayReminder` with `wishSent: true`.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X PATCH https://your-app.vercel.app/api/birthdays \
+  -H "Content-Type: application/json" \
+  -H "Cookie: __session=<clerk-session-token>" \
+  -d '{ "id": "clx4jkl012" }'
+```
